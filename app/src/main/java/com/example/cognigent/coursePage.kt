@@ -1,10 +1,8 @@
 package com.example.cognigent
 
-import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -23,20 +21,15 @@ class coursePage : AppCompatActivity() {
         val email = intent.getStringExtra("email") ?: ""
         dbHelper = DBHelper(this)
 
-
         val welcomeText = findViewById<TextView>(R.id.welcomeText)
         val bcaCard = findViewById<LinearLayout>(R.id.bca)
         val mcaCard = findViewById<LinearLayout>(R.id.mca)
         val bbaCard = findViewById<LinearLayout>(R.id.bba)
         val mbaCard = findViewById<LinearLayout>(R.id.mba)
-        val addques = findViewById<Button>(R.id.addques)
-        addques.setOnClickListener {
-            loadQuestionsFromJson()
-        }
 
+        Log.d("COURSE_PAGE", "Opened with email: $email")
 
         updateWelcomeMessage(email, welcomeText)
-
 
         setCourseClickListener(bcaCard, "BCA", email)
         setCourseClickListener(mcaCard, "MCA", email)
@@ -80,7 +73,6 @@ class coursePage : AppCompatActivity() {
         }
     }
 
-
     private fun updateWelcomeMessage(email: String, welcomeText: TextView) {
         val user = dbHelper.getUserNameAndCourse(email)
         if (user != null && user.first.isNotEmpty()) {
@@ -91,23 +83,25 @@ class coursePage : AppCompatActivity() {
         }
     }
 
-
     private fun setCourseClickListener(card: LinearLayout, course: String, email: String) {
         card.setOnClickListener {
+            Log.d("COURSE_CLICK", "Clicked course=$course, email=$email")
             if (dbHelper.updateCourse(email, course)) {
+                Log.d("COURSE_CLICK", "Update success → navigating to homepage")
                 navigateToHome(email, course)
             } else {
+                Log.e("COURSE_CLICK", "Update failed → No rows updated for $email")
                 Toast.makeText(this, "Failed to save course. Please try again.", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
-
     private fun navigateToHome(email: String, course: String) {
-        val intent = Intent(this , homepage::class.java).apply {
+        val intent = Intent(this, homepage::class.java).apply {
             putExtra("email", email)
             putExtra("selectedCourse", course)
         }
+        Log.d("COURSE_PAGE", "Navigating to homepage with email=$email, course=$course")
         startActivity(intent)
         finish()
     }

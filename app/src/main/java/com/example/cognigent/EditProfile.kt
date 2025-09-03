@@ -22,31 +22,27 @@ class EditProfile : AppCompatActivity() {
 
         val nameEdit = findViewById<EditText>(R.id.editName)
         val emailEdit = findViewById<EditText>(R.id.editEmail)
-        val passwordEdit = findViewById<EditText>(R.id.editText4)
         val saveBtn = findViewById<Button>(R.id.savebtn)
         val backIc = findViewById<TextView>(R.id.backIc)
 
-        // Set up static subject spinner
+        // ✅ Static course spinner
         subjectSpinner = findViewById(R.id.courseSpinner)
-        subjectList = listOf(
-            "Select Course", "BCA", "MCA", "BBA", "MBA"
-        )
+        subjectList = listOf("Select Course", "BCA", "MCA", "BBA", "MBA")
         val adapter = ArrayAdapter(this, R.layout.spinner_selected_item, subjectList)
         adapter.setDropDownViewResource(R.layout.spinner_item)
         subjectSpinner.adapter = adapter
 
-        // Get current user info
+        // ✅ Load current user info
         val user = dbHelper.getUserNameAndCourse(oldEmail)
         val currentName = user?.first ?: ""
-        val currentSubject = user?.second ?: ""
+        val currentCourse = user?.second ?: ""
 
         nameEdit.setText(currentName)
         emailEdit.setText(oldEmail)
-        passwordEdit.setText(dbHelper.getPassword(oldEmail) ?: "")
 
-        // Pre-select spinner item to match current subject
-        val subjectIndex = subjectList.indexOf(currentSubject)
-        if (subjectIndex != -1) subjectSpinner.setSelection(subjectIndex)
+        // ✅ Pre-select course
+        val courseIndex = subjectList.indexOf(currentCourse)
+        if (courseIndex != -1) subjectSpinner.setSelection(courseIndex)
 
         backIc.setOnClickListener {
             val intent = Intent(this, profile::class.java)
@@ -58,10 +54,10 @@ class EditProfile : AppCompatActivity() {
         saveBtn.setOnClickListener {
             val newName = nameEdit.text.toString().trim()
             val newEmail = emailEdit.text.toString().trim()
-            val newSubject = subjectSpinner.selectedItem.toString()
-            val newPassword = passwordEdit.text.toString().trim()
+            val newCourse = subjectSpinner.selectedItem.toString()
 
-            if (newName.isBlank() || newEmail.isBlank() || newSubject == "Select Subject" || newPassword.isBlank()) {
+            // Validation
+            if (newName.isBlank() || newEmail.isBlank() || newCourse == "Select Course") {
                 Toast.makeText(this, "All fields must be filled", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -71,15 +67,16 @@ class EditProfile : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val updated = dbHelper.updateUserProfileWithEmailChange(
-                oldEmail, newEmail, newName, newSubject, newPassword
+            // ✅ Update without password
+            val updated = dbHelper.updateUserProfileWithEmailChangeNoPassword(
+                oldEmail, newEmail, newName, newCourse
             )
 
             if (updated) {
                 Toast.makeText(this, "Profile updated successfully", Toast.LENGTH_SHORT).show()
                 val intent = Intent(this, profile::class.java)
                 intent.putExtra("email", newEmail)
-                intent.putExtra("newSubject" , newSubject)
+                intent.putExtra("newSubject", newCourse)
                 startActivity(intent)
                 finish()
             } else {
