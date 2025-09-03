@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:weightSum="8"
-    android:background="@drawable/gardientbg">
+    android:background="@drawable/profileicon">
 
     <!-- Header / Tab Layout -->
     <LinearLayout
@@ -41,7 +41,7 @@
                     android:layout_height="wrap_content"
                     android:padding="10dp"
                     android:text="Login"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#020202"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
@@ -68,7 +68,7 @@
                     android:layout_height="wrap_content"
                     android:padding="10dp"
                     android:text="SignUp"
-                    android:textColor="#FFFFFF"
+                    android:textColor="#090909"
                     android:textSize="20sp"
                     android:textStyle="bold" />
 
