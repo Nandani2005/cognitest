@@ -1,11 +1,8 @@
 package com.example.cognigent
 
-import android.content.Context
 import android.content.Intent
-import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import com.example.DBHelper
@@ -22,58 +19,54 @@ class profile : AppCompatActivity() {
 
         email = intent.getStringExtra("email") ?: ""
         dbHelper = DBHelper(this)
-        val  newSubject = intent.getStringExtra("newSubject")
+        val newSubject = intent.getStringExtra("newSubject")
         val user = dbHelper.getUserNameAndCourse(email)
 
-        findViewById<TextView>(R.id.profilename).text ="Name: " + user?.first
+        findViewById<TextView>(R.id.profilename).text = "Name: " + user?.first
         findViewById<TextView>(R.id.profileemail).text = "Email: " + email
         findViewById<TextView>(R.id.profilecourse).text = "Course: " + user?.second
 
+        // 🔹 Bottom nav → Progress
         findViewById<ImageView>(R.id.nav_progress).setOnClickListener {
             startActivity(Intent(this, progress::class.java).apply {
                 putExtra("email", email)
-                putExtra("newSubject" , user?.second)
-
+                putExtra("newSubject", user?.second)
             })
         }
 
-
-
-
-
+        // 🔹 Bottom nav → Home
         findViewById<ImageView>(R.id.nav_home).setOnClickListener {
             startActivity(Intent(this, homepage::class.java).apply {
                 putExtra("email", email)
             })
         }
 
+        // 🔹 Back button → Home
         findViewById<TextView>(R.id.backIc).setOnClickListener {
             startActivity(Intent(this, homepage::class.java).apply {
                 putExtra("email", email)
             })
         }
 
+        // 🔹 Edit profile
         findViewById<TextView>(R.id.editbtn).setOnClickListener {
             val intent = Intent(this, EditProfile::class.java)
             intent.putExtra("email", email)
             startActivity(intent)
         }
 
-        val logoutBtn = findViewById<TextView>(R.id.logout)
-        logoutBtn.setOnClickListener {
+        // 🔹 Logout
+        findViewById<TextView>(R.id.logout).setOnClickListener {
             showLogoutPopup()
         }
-        val deleteBtn = findViewById<TextView>(R.id.deleteId)
-        deleteBtn.setOnClickListener {
-            showLogoutPopup()
-            dbHelper.deleteUserId(email)
-            val intent = Intent(this, loginpage::class.java)
-            intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            startActivity(intent)
+
+        // 🔹 Delete account
+        findViewById<TextView>(R.id.deleteId).setOnClickListener {
+            showDeletePopup()
         }
-
-
     }
+
+    // ✅ Logout popup
     private fun showLogoutPopup() {
         val inflater = layoutInflater
         val popupView = inflater.inflate(R.layout.logout_popup, null)
@@ -85,7 +78,6 @@ class profile : AppCompatActivity() {
             true
         )
 
-        // Show at center
         popupWindow.showAtLocation(findViewById(android.R.id.content), Gravity.CENTER, 0, 0)
 
         val confirmBtn = popupView.findViewById<Button>(R.id.yesButton)
@@ -93,10 +85,7 @@ class profile : AppCompatActivity() {
 
         confirmBtn.setOnClickListener {
             popupWindow.dismiss()
-            // Go to login page or close session
-
-
-            Common.clearAll(this)
+            Common.clearAll(this) // only clear session
             val intent = Intent(this, loginpage::class.java)
             intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             startActivity(intent)
@@ -108,4 +97,39 @@ class profile : AppCompatActivity() {
         }
     }
 
+    // ✅ Delete popup
+    private fun showDeletePopup() {
+        val inflater = layoutInflater
+        val popupView = inflater.inflate(R.layout.delete_popup, null) // reuse same layout
+
+        val popupWindow = PopupWindow(
+            popupView,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            true
+        )
+
+        popupWindow.showAtLocation(findViewById(android.R.id.content), Gravity.CENTER, 0, 0)
+
+        val confirmBtn = popupView.findViewById<Button>(R.id.yesButton)
+        val cancelBtn = popupView.findViewById<Button>(R.id.noButton)
+
+        confirmBtn.setOnClickListener {
+            popupWindow.dismiss()
+            val deleted = dbHelper.deleteUserId(email)
+            if (deleted) {
+                Common.clearAll(this) // clear session also
+                Toast.makeText(this, "Account deleted permanently", Toast.LENGTH_SHORT).show()
+                val intent = Intent(this, loginpage::class.java)
+                intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                startActivity(intent)
+            } else {
+                Toast.makeText(this, "Failed to delete account", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        cancelBtn.setOnClickListener {
+            popupWindow.dismiss()
+        }
+    }
 }
