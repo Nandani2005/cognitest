@@ -44,7 +44,8 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="16dp">
+        android:padding="16dp"
+        >
 
 
         <LinearLayout
@@ -73,7 +74,11 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <Space
+            android:layout_width="10dp"
+            android:layout_height="match_parent">
 
+        </Space>
         <LinearLayout
             android:id="@+id/mca"
             android:layout_width="0dp"
@@ -106,7 +111,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:padding="16dp">
 
         <!-- BBA -->
 
@@ -136,8 +142,10 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
         </LinearLayout>
-
-        <!-- MBA -->
+        <Space
+            android:layout_width="10dp"
+            android:layout_height="match_parent">
+        </Space>
 
 
         <LinearLayout
@@ -168,10 +176,5 @@
         </LinearLayout>
     </LinearLayout>
 
-    <Button
-        android:id="@+id/addques"
-        android:layout_width="match_parent"
-        android:text="Add Que"
-        android:layout_height="100dp"/>
 
 </LinearLayout>
