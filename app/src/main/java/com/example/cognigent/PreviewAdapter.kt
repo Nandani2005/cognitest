@@ -8,15 +8,16 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import com.example.recycleview.Que
+import java.util.ArrayList
 
 class PreviewAdapter(
-    private val activity: Activity ,// To return result
-    private var array: IntArray
+    private val activity: Activity,// To return result
+    private var array: ArrayList<Que>
 ) : RecyclerView.Adapter<PreviewAdapter.ViewHolder>() {
 
     // Fetch all questions from the database
     val dbHelper = QuestionDatabase(this.activity)
-    private val questionList = dbHelper.sampleQuestions
 
      class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val optionImg: ImageView = view.findViewById(R.id.resultIcon)
@@ -31,12 +32,10 @@ class PreviewAdapter(
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-        val question = questionList[position]
 
-        // Set question number
         holder.qNo.text = "${position + 1}"
 
-        if(array[position]==1){
+        if(array[position].isSelected!="0"){
             holder.optionImg.setImageResource(R.drawable.ic_check)   // ✅
         }else{
             holder.optionImg.setImageResource(R.drawable.ic_cross)   // ❌
@@ -53,7 +52,7 @@ class PreviewAdapter(
         // 4️⃣  When tapped, jump back to that question in QAPage
         holder.cardHolder.setOnClickListener {
             val resultIntent = Intent().apply {
-                putExtra("selected_question_index", position)
+                putExtra("position", position)
             }
             activity.setResult(Activity.RESULT_OK, resultIntent)
             activity.finish()
@@ -61,6 +60,6 @@ class PreviewAdapter(
     }
 
     override fun getItemCount(): Int {
-        return questionList.size
+        return array.size
     }
 }

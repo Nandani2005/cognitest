@@ -7,6 +7,7 @@ import android.widget.CheckBox
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import com.example.exam.QuestionPage
 
 
 class declaration : AppCompatActivity() {
@@ -25,7 +26,7 @@ class declaration : AppCompatActivity() {
         startbtn.setOnClickListener {
 
             if (chkbox.isChecked == true) {
-                val trf= Intent(this, QAPage::class.java)
+                val trf= Intent(this, QuestionPage::class.java)
                 trf.putExtra("testNO", testNo)
                 startActivity(trf)
             } else {

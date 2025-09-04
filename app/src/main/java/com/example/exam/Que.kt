@@ -1,0 +1,28 @@
+package com.example.recycleview
+
+data class Que(
+    val que:String, val opt1:String, val opt2:String, val opt3:String, val opt4:String,
+    var isSelected:String,
+    var CorrectAnswer:String,
+    var CorrectAnswerDetails:String,
+    var queImage:String,
+    var queType:String,
+    var title1:String,
+    var title2:String,
+    var name1:String,
+    var value1:String,
+    var name2:String,
+    var value2:String,
+    var name3:String,
+    var value3:String,
+    var name4:String,
+    var value4:String,
+    var que1:String,
+    var marks:String,
+    var duration:String,
+    var negativeMarks:String,
+    var startDate:String,
+    var endDate:String,
+    var testType:String,
+    var examName:String,
+)
