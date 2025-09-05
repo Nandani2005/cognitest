@@ -26,11 +26,12 @@ import com.example.cognigent.preview
 import com.example.recycleview.Que
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.gson.Gson
+import org.json.JSONArray
 import org.json.JSONObject
 
 class QuestionPage : AppCompatActivity() {
 
-    val arrayList = ArrayList<Que>()
+    var arrayList = ArrayList<Que>()
 
     var globalPosition = 0
     lateinit var timerTv: TextView
@@ -75,10 +76,62 @@ class QuestionPage : AppCompatActivity() {
             setQuestions()
         }
 
+    fun getQuestionsByCourseType(courseType: String): ArrayList<Que> {
+
+        val jsonStr = assets.open("questionsheet.json").bufferedReader().use { it.readText() }
+
+        val questionList = ArrayList<Que>()
+
+        val jsonArray = JSONArray(jsonStr)
+
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+
+            if (obj.optString("coursetype") == courseType) {
+                val que = Que(
+
+                    que = obj.optString("que"),
+                    opt1 = obj.optString("opt1"),
+                    opt2 = obj.optString("opt2"),
+                    opt3 = obj.optString("opt3"),
+                    opt4 = obj.optString("opt4"),
+                    CorrectAnswer = obj.optString("CorrectAnswer"),
+                    CorrectAnswerDetails = obj.optString("CorrectAnswerDetails"),
+                    queImage = obj.optString("queImage"),
+                    title1 = obj.optString("title1"),
+                    title2 = obj.optString("title2"),
+                    name1 = obj.optString("name1"),
+                    name2 = obj.optString("name2"),
+                    name3 = obj.optString("name3"),
+                    name4 = obj.optString("name4"),
+                    value1 = obj.optString("value1"),
+                    value2 = obj.optString("value2"),
+                    value3 = obj.optString("value3"),
+                    value4 = obj.optString("value4"),
+                    examName = obj.optString("coursetype"),
+                    queType = obj.optString("queType"),
+                    isSelected = "0",
+                    que1 = "",
+                    marks = "1",
+                    duration = "",
+                    negativeMarks = "",
+                    startDate = "",
+                    endDate = "",
+                    testType = ""
+                )
+                questionList.add(que)
+                Log.d("Arrayposition", obj.toString())
+            }
+        }
+
+        return questionList
+    }
+    var subjectName=""
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(layout.question_page_dashbard)
-
+        subjectName = intent.getStringExtra("subjectName").toString()
         desc_linear = findViewById(id.desc_linear)
         title1 = findViewById<TextView>(id.title1)
         marks = findViewById<TextView>(id.marks)
@@ -111,67 +164,21 @@ class QuestionPage : AppCompatActivity() {
 
         val testSeriesName = findViewById<TextView>(id.testSeriesName)
         val test_Series_Name = intent.getStringExtra("TEST_SERIES_NAME")
+
         testSeriesName.text = test_Series_Name
 
 
-        val jsonobj = JSONObject(Questions.mixQue)
-        val jsonArry = jsonobj.optJSONArray("myarr")
 
-        for (i in 0 until jsonArry.length()) {
 
-            val obj = jsonArry.optJSONObject(i)
 
-            val ques = obj.optString("que")
-            val opt1 = obj.optString("opt1")
-            val opt2 = obj.optString("opt2")
-            val opt3 = obj.optString("opt3")
-            val opt4 = obj.optString("opt4")
-            val isSelected = obj.optString("isSelected")
-            val CorrectAnswer = obj.optString("CorrectAnswer")
-            val CorrectAnswerDetails = obj.optString("CorrectAnswerDetails")
-            val queImage = obj.optString("queImage")
-            val queType = obj.optString("queType")
-            val title1 = obj.optString("title1")
-            val title2 = obj.optString("title2")
-            val name1 = obj.optString("name1")
-            val value1 = obj.optString("value1")
-            val name2 = obj.optString("name2")
-            val value2 = obj.optString("value2")
-            val name3 = obj.optString("name3")
-            val value3 = obj.optString("value3")
-            val name4 = obj.optString("name4")
-            val value4 = obj.optString("value4")
-            val que1 = obj.optString("que1")
-            val marks = obj.optString("marks")
-            val duration = obj.optString("duration")
-            val negativeMarks = obj.optString("negativeMarks")
-            val startDate = obj.optString("startDate")
-            val endDate = obj.optString("endDate")
-            val testType = obj.optString("testType")
-            val examName = obj.optString("examName")
-
-            arrayList.add(
-                Que(
-                    ques, opt1, opt2, opt3, opt4,
-                    "0",
-                    CorrectAnswer,
-                    CorrectAnswerDetails,
-                    queImage,
-                    queType,
-                    title1,
-                    title2,
-                    name1,
-                    value1,
-                    name2,
-                    value2,
-                    name3,
-                    value3,
-                    name4,
-                    value4, que1, marks, duration,
-                    negativeMarks,
-                    startDate, endDate, testType, examName
-                )
-            )
+        if(subjectName.equals("C Programming")){
+            arrayList= getQuestionsByCourseType("bca_c")
+        }else if(subjectName.equals("bca_cpp")){
+            arrayList= getQuestionsByCourseType("bca_cpp")
+        }else if(subjectName.equals("bca_java")){
+            arrayList= getQuestionsByCourseType("bca_java")
+        }else if(subjectName.equals("bca_dsa")){
+            arrayList= getQuestionsByCourseType("bca_dsa")
         }
         setQuestions()
 
@@ -344,8 +351,8 @@ class QuestionPage : AppCompatActivity() {
         content2c.text = ""
         content1d.text = ""
         content2d.text = ""
-        marks.text="+ve Marks: "+arrayList[globalPosition].marks
-        isNegativemarks.text="-ve Marks: "+arrayList[globalPosition].negativeMarks
+       // marks.text="+ve Marks: "+arrayList[globalPosition].marks
+    //    isNegativemarks.text="-ve Marks: "+arrayList[globalPosition].negativeMarks
         val queArr = arrayList[globalPosition].que.split("##")
         val op1Arr = arrayList[globalPosition].opt1.split("##")
         val op2Arr = arrayList[globalPosition].opt2.split("##")

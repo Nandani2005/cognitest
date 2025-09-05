@@ -20,20 +20,24 @@ class testpage : AppCompatActivity() {
         val start3 = findViewById<Button>(R.id.btn3)
         val s_name=findViewById<TextView>(R.id.Sname)
         s_name.text=("Subject:${intent.getStringExtra("subjectName")}")
+       val subjectName= intent.getStringExtra("subjectName")
         val trs = Intent(this , declaration::class.java)
         close.setOnClickListener {
             finish()
         }
         start1.setOnClickListener {
             trs.putExtra("testNo", "text 1")
+            trs.putExtra("subjectName", subjectName)
             startActivity(trs)
         }
         start2.setOnClickListener {
             trs.putExtra("testNo", "text 2")
+            trs.putExtra("subjectName", subjectName)
             startActivity(trs)
         }
         start3.setOnClickListener {
             trs.putExtra("testNo", "text 3")
+            trs.putExtra("subjectName", subjectName)
             startActivity(trs)
         }
 
