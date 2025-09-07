@@ -1,4 +1,6 @@
 package com.example.exam
+import android.annotation.SuppressLint
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Html
@@ -12,6 +14,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.bumptech.glide.Glide
 import com.cloudsoft.easyfind.common.Constants
 import com.example.cognigent.R
+import com.example.cognigent.homepage
 import com.example.recycleview.Que
 import com.google.gson.Gson
 
@@ -19,6 +22,7 @@ class SolutionActivity : AppCompatActivity() {
 
     var globalPosition = 0
     lateinit var btnPrevious: TextView
+    lateinit var solClose: TextView
     lateinit var btnNext: TextView
     lateinit var question: TextView
     lateinit var option1: TextView
@@ -46,6 +50,7 @@ class SolutionActivity : AppCompatActivity() {
     lateinit var matching_layout: LinearLayout
     lateinit var arrayList: Array<Que>
 
+    @SuppressLint("MissingInflatedId")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_solution)
@@ -55,6 +60,7 @@ class SolutionActivity : AppCompatActivity() {
         arrayList = gson.fromJson(jsonString, Array<Que>::class.java)
         solNDetails = findViewById<TextView>(R.id.solNDetails)
         solnOption = findViewById<TextView>(R.id.solnOption)
+        solClose = findViewById<TextView>(R.id.solClose)
         title1 = findViewById<TextView>(R.id.title1)
         title2 = findViewById<TextView>(R.id.title2)
         content1 = findViewById<TextView>(R.id.content1)
@@ -100,7 +106,9 @@ class SolutionActivity : AppCompatActivity() {
                 Toast.makeText(this@SolutionActivity, "Last Question", Toast.LENGTH_SHORT).show()
             }
         }
-
+        solClose.setOnClickListener {
+            val intnt= startActivity(Intent(this, homepage::class.java))
+        }
         btnPrevious.setOnClickListener {
 
             if (globalPosition != 0) {

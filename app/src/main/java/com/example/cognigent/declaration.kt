@@ -37,6 +37,7 @@ class declaration : AppCompatActivity() {
                 trf.putExtra("testNO", testNo)
                 trf.putExtra("subjectName", subjectName)
                 startActivity(trf)
+                finish()
             } else {
             //    getQuestionsByCourseType("mba_fin")
                 Toast.makeText(this, "Please tick the CheckBox", Toast.LENGTH_SHORT).show()

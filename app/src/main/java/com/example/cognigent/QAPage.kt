@@ -278,6 +278,7 @@ class QAPage : AppCompatActivity() {
             intnt.putExtra("myArrayJson", jsonString)
             startActivity(intnt)
             finish()
+
         }
 
         dialog.show()

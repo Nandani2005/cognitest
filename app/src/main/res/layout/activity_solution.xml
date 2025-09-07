@@ -13,17 +13,21 @@
         android:orientation="vertical">
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="60dp"
+            android:layout_height="100dp"
             android:background="@color/purple_500">
 
-            <ImageView
+            <TextView
+                android:id="@+id/solClose"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerVertical="true"
                 android:layout_marginLeft="10dp"
-                android:background="@drawable/backbtn"
+                android:text="X"
+                android:textStyle="bold"
+                android:textSize="25dp"
                 android:padding="10dp"
-                android:visibility="gone" />
+                />
+
 
             <TextView
                 android:id="@+id/testSeriesName"
@@ -289,8 +293,8 @@
                         android:layout_height="wrap_content"
                         android:padding="15dp"
                         android:text="Questions"
-                        android:background="#10BD5B"
-                        android:textColor="@color/bluee"
+                        android:background="#FFFFFF"
+                        android:textColor="#20DE2E"
                         android:textSize="18dp"
                         android:layout_marginLeft="15dp"
                         android:layout_marginRight="15dp"
@@ -305,7 +309,7 @@
                         android:layout_marginRight="15dp"
                         android:text="Questions"
                         android:visibility="gone"
-                        android:textColor="@color/bluee"
+                        android:textColor="@color/black"
                         android:textSize="20dp"
                         android:textStyle="bold" />
 
@@ -329,7 +333,7 @@
             android:layout_height="50dp"
             android:layout_margin="5dp"
             android:layout_weight="3"
-            android:background="@color/bluee"
+            android:background="#1522A4"
             android:elevation="10dp"
             android:text="Previous"
             android:textColor="@color/white" />
@@ -340,7 +344,7 @@
             android:layout_height="50dp"
             android:layout_margin="5dp"
             android:layout_weight="2"
-            android:background="@drawable/ic_launcher_background"
+            android:background="@color/white"
             android:elevation="10dp"
             android:text="Preview"
             android:visibility="visible"
@@ -352,7 +356,7 @@
             android:layout_height="50dp"
             android:layout_margin="5dp"
             android:layout_weight="3"
-            android:background="@color/bluee"
+            android:background="#0C8E17"
             android:elevation="10dp"
             android:text="Next"
             android:textColor="@color/white" />
