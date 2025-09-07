@@ -3,263 +3,392 @@ package com.example.cognigent
 import android.content.Intent
 import android.os.Bundle
 import android.os.CountDownTimer
+import android.text.Html
+import android.util.Log
 import android.view.View
-import android.view.animation.AnimationUtils
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.isVisible
+import com.bumptech.glide.Glide
+import com.cloudsoft.easyfind.common.Constants
+import com.example.cognigent.R
+import com.example.cognigent.preview
+import com.example.exam.SolutionActivity
+import com.example.recycleview.Que
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.gson.Gson
+import org.json.JSONArray
 
 class QAPage : AppCompatActivity() {
 
-    private lateinit var questionText: TextView
-    private lateinit var questionImage: ImageView
-    private lateinit var optionsGroup: RadioGroup
-    private lateinit var option1: RadioButton
-    private lateinit var option2: RadioButton
-    private lateinit var option3: RadioButton
-    private lateinit var option4: RadioButton
-    private lateinit var matchingLayout: LinearLayout
-    private lateinit var correctAnswerText: TextView
-    private lateinit var descriptionText: TextView
-    private lateinit var attemptedCount: TextView
-    private lateinit var testNo: TextView
-    private lateinit var timerTextView: TextView
-    private lateinit var submitButton: Button
-    private lateinit var changeLangButton: Button
+    var arrayList = ArrayList<Que>()
+    var globalPosition = 0
+    var subjectName = ""
 
-    private var currentIndex = 0
-    private var attempted = 0
-    private var solutionMode = false
+    // Views from new XML
+    lateinit var timerTv: TextView
+    lateinit var submitBtn: Button
+    lateinit var changeLangBtn: Button
+    lateinit var attemptedCount: TextView
+    lateinit var btnPrevious: Button
+    lateinit var btnPreview: Button
+    lateinit var btnNext: Button
 
-    private lateinit var timer: CountDownTimer
-    val helper = QuestionDatabase(this)
-    private val questions = helper.sampleQuestions
-    private var timeInMillis = questions.size * 2 * 60 * 1000L
-    private val selectedAnswers = IntArray(questions.size) { -1 }
-    private val atdArray = IntArray(questions.size) { 0 }
+    lateinit var questionText: TextView
+    lateinit var questionImage: ImageView
+    lateinit var matchingLayout: LinearLayout
+    lateinit var option1: RadioButton
+    lateinit var option2: RadioButton
+    lateinit var option3: RadioButton
+    lateinit var option4: RadioButton
+    lateinit var radioGroup: RadioGroup
+
+    lateinit var correctAnswerText: TextView
+    lateinit var descriptionText: TextView
+
+    // Matching layout items
+    lateinit var matchItemA1: TextView
+    lateinit var matchItemA2: TextView
+    lateinit var matchItemA3: TextView
+    lateinit var matchItemB1: TextView
+    lateinit var matchItemB2: TextView
+    lateinit var matchItemB3: TextView
+
+    val countdownDuration = (1000L * 60 * 10) // 10 minutes
+    val countDownInterval = 1000L // 1 second
+
+    private val resultForPreview =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result: ActivityResult ->
+            val data = result.data
+            if (result.resultCode == RESULT_OK && data != null)
+                globalPosition = data.getIntExtra("position", 0)
+            setQuestions()
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_qapage)
+        setContentView(R.layout.activity_qapage) // updated XML root file name
 
-        // Initialize views
+        subjectName = intent.getStringExtra("subjectName").toString()
+
+        // Bind new XML IDs
+        timerTv = findViewById(R.id.timer)
+        submitBtn = findViewById(R.id.submitButton)
+        changeLangBtn = findViewById(R.id.changeLangButton)
+        attemptedCount = findViewById(R.id.attemptedCount)
+        btnPrevious = findViewById(R.id.btnPrevious)
+        btnPreview = findViewById(R.id.btnPreview)
+        btnNext = findViewById(R.id.btnNext)
+
         questionText = findViewById(R.id.questionText)
         questionImage = findViewById(R.id.questionImage)
-        optionsGroup = findViewById(R.id.optionsGroup)
+        matchingLayout = findViewById(R.id.matchingLayout)
         option1 = findViewById(R.id.option1)
         option2 = findViewById(R.id.option2)
         option3 = findViewById(R.id.option3)
         option4 = findViewById(R.id.option4)
-        matchingLayout = findViewById(R.id.matchingLayout)
+        radioGroup = findViewById(R.id.optionsGroup)
+
         correctAnswerText = findViewById(R.id.correctAnswerText)
         descriptionText = findViewById(R.id.descriptionText)
-        attemptedCount = findViewById(R.id.attemptedCount)
-        testNo = findViewById(R.id.testno)
-        timerTextView = findViewById(R.id.timer)
-        submitButton = findViewById(R.id.submitButton)
-        changeLangButton = findViewById(R.id.changeLangButton)
 
-        // Button handlers
-        findViewById<Button>(R.id.btnNext).setOnClickListener {
-            saveAnswer()
-            if (currentIndex < questions.size - 1) {
-                currentIndex++
-                loadQuestion()
+        matchItemA1 = findViewById(R.id.matchItemA1)
+        matchItemA2 = findViewById(R.id.matchItemA2)
+        matchItemA3 = findViewById(R.id.matchItemA3)
+        matchItemB1 = findViewById(R.id.matchItemB1)
+        matchItemB2 = findViewById(R.id.matchItemB2)
+        matchItemB3 = findViewById(R.id.matchItemB3)
+
+        // Load questions by subject
+        arrayList = when (subjectName) {
+            "C Programming" -> getQuestionsByCourseType("bca_c")
+            "bca_cpp" -> getQuestionsByCourseType("bca_cpp")
+            "bca_java" -> getQuestionsByCourseType("bca_java")
+            "bca_dsa" -> getQuestionsByCourseType("bca_dsa")
+            else -> ArrayList()
+        }
+
+        setQuestions()
+        countdownTimer(countdownDuration, countDownInterval, ::updateTimerText, ::onFinish)
+
+        // Buttons
+        btnNext.setOnClickListener {
+            saveSelection()
+            globalPosition++
+            hideShowButtons()
+            if (globalPosition < arrayList.size) {
+                setQuestions()
+            } else {
+                Toast.makeText(this, "Last Question", Toast.LENGTH_SHORT).show()
             }
         }
 
-        findViewById<Button>(R.id.btnPrevious).setOnClickListener {
-            saveAnswer()
-            if (currentIndex > 0) {
-                currentIndex--
-                loadQuestion()
+        btnPrevious.setOnClickListener {
+            saveSelection()
+            if (globalPosition != 0) {
+                globalPosition--
+                setQuestions()
+            } else {
+                Toast.makeText(this, "Already in zero position", Toast.LENGTH_SHORT).show()
             }
         }
 
-        findViewById<Button>(R.id.btnPreview).setOnClickListener {
-            saveAnswer()
-            val intent = Intent(this, preview::class.java)
-            intent.putExtra("arr", atdArray)
-            startActivityForResult(intent, 1)
+        btnPreview.setOnClickListener {
+            saveSelection()
+            val intnt = Intent(this, preview::class.java)
+            val gson = Gson()
+            val jsonString = gson.toJson(arrayList)
+            intnt.putExtra("arr", jsonString)
+            resultForPreview.launch(intnt)
         }
 
-        submitButton.setOnClickListener {
-            saveAnswer()
-            timer.cancel()
-            val score = calculateScore()
-            showResultPopup(score, questions.size)
+        submitBtn.setOnClickListener {
+            submittestAlert()
         }
-
-        findViewById<ImageButton>(R.id.closeButton).setOnClickListener {
-            showClosePopup()
+        changeLangBtn.setOnClickListener {
+            Constants.isEnglish = !Constants.isEnglish
+            setQuestions()
         }
-
-        solutionMode = intent.getBooleanExtra("solutionMode", false)
-        if (!solutionMode) startTimer()
-
-        loadQuestion()
     }
 
-    private fun startTimer() {
-        timer = object : CountDownTimer(timeInMillis, 1000) {
+    private fun saveSelection() {
+        when {
+            option1.isChecked -> arrayList[globalPosition].isSelected = "A"
+            option2.isChecked -> arrayList[globalPosition].isSelected = "B"
+            option3.isChecked -> arrayList[globalPosition].isSelected = "C"
+            option4.isChecked -> arrayList[globalPosition].isSelected = "D"
+        }
+    }
+
+    private fun setQuestions() {
+        val q = arrayList[globalPosition]
+
+        // Reset views
+        questionText.text = ""
+        radioGroup.clearCheck()
+        option1.text = ""
+        option2.text = ""
+        option3.text = ""
+        option4.text = ""
+        questionImage.visibility = View.GONE
+        matchingLayout.visibility = View.GONE
+        correctAnswerText.visibility = View.GONE
+        descriptionText.visibility = View.GONE
+
+        // Show question
+        val queArr = q.que.split("##")
+        val op1Arr = q.opt1.split("##")
+        val op2Arr = q.opt2.split("##")
+        val op3Arr = q.opt3.split("##")
+        val op4Arr = q.opt4.split("##")
+
+        if (Constants.isEnglish) {
+            questionText.text = Html.fromHtml("${globalPosition + 1}. ${queArr[0]}")
+            option1.text = "A. ${op1Arr[0]}"
+            option2.text = "B. ${op2Arr[0]}"
+            option3.text = "C. ${op3Arr[0]}"
+            option4.text = "D. ${op4Arr[0]}"
+        } else {
+            questionText.text = Html.fromHtml("${globalPosition + 1}. ${queArr[1]}")
+            option1.text = "A. ${op1Arr[1]}"
+            option2.text = "B. ${op2Arr[1]}"
+            option3.text = "C. ${op3Arr[1]}"
+            option4.text = "D. ${op4Arr[1]}"
+        }
+
+        // Image question
+        if (q.queType == "2") {
+            questionImage.visibility = View.VISIBLE
+            Glide.with(this).load(q.queImage).into(questionImage)
+        }
+
+        // Matching type
+        if (q.queType == "3" || q.queType == "4") {
+            matchingLayout.visibility = View.VISIBLE
+            matchItemA1.text = q.name1
+            matchItemA2.text = q.name2
+            matchItemA3.text = q.name3
+            matchItemB1.text = q.value1
+            matchItemB2.text = q.value2
+            matchItemB3.text = q.value3
+        }
+
+        // Restore selection
+        when (q.isSelected) {
+            "A" -> option1.isChecked = true
+            "B" -> option2.isChecked = true
+            "C" -> option3.isChecked = true
+            "D" -> option4.isChecked = true
+        }
+
+        // Attempted count
+        val attempted = arrayList.count { it.isSelected != "0" }
+        attemptedCount.text = "Attempted: $attempted/${arrayList.size}"
+
+        hideShowButtons()
+    }
+
+    private fun submittestAlert() {
+        saveSelection()
+
+        var finalScore = 0
+        val totalQuestions = arrayList.size
+        var attempted = 0
+
+        for (que in arrayList) {
+            if (que.isSelected != "0")
+                attempted++
+
+            val selected = que.isSelected.trim().lowercase()
+            val correct = que.CorrectAnswer.trim().lowercase()
+
+            if (selected == correct) {
+                finalScore++  // +1 for each correct
+            }
+        }
+
+        // Inflate result popup layout
+        val view = layoutInflater.inflate(R.layout.result_popup, null)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(view)
+        dialog.setCanceledOnTouchOutside(false)
+
+        // Bind views
+        val scoreMsg = view.findViewById<TextView>(R.id.scoremsg)
+        val scoreText = view.findViewById<TextView>(R.id.score)
+        val btnGoHome = view.findViewById<Button>(R.id.go_home)
+        val btnSolutions = view.findViewById<Button>(R.id.solution)
+
+        // Show results
+        scoreMsg.text = "Attempted $attempted / $totalQuestions Questions"
+        scoreText.text = "Marks Achieved: $finalScore / $totalQuestions"
+
+        btnGoHome.setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(this, homepage::class.java))
+            finish()
+        }
+
+        btnSolutions.setOnClickListener {
+            dialog.dismiss()
+            val intnt = Intent(this, SolutionActivity::class.java)
+            val gson = Gson()
+            val jsonString = gson.toJson(arrayList)
+            intnt.putExtra("myArrayJson", jsonString)
+            startActivity(intnt)
+            finish()
+        }
+
+        dialog.show()
+    }
+
+
+
+
+
+
+    private fun showTestResult(result: String) {
+        val view = layoutInflater.inflate(R.layout.result_popup, null)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(view)
+        val tvScore = view.findViewById<TextView>(R.id.score)
+        val btnSeeSolutions = view.findViewById<Button>(R.id.solution)
+        val btnGoHome = view.findViewById<Button>(R.id.go_home)
+
+        tvScore.text = result
+        btnGoHome.setOnClickListener {
+            dialog.dismiss()
+            finish()
+        }
+        btnSeeSolutions.setOnClickListener {
+            dialog.dismiss()
+            val intnt = Intent(this, SolutionActivity::class.java)
+            val gson = Gson()
+            val jsonString = gson.toJson(arrayList)
+            intnt.putExtra("myArrayJson", jsonString)
+            startActivity(intnt)
+            finish()
+        }
+        dialog.show()
+    }
+
+    // Timer
+    fun countdownTimer(
+        millisInFuture: Long,
+        countDownInterval: Long,
+        onTick: (Long) -> Unit,
+        onFinish: () -> Unit
+    ) {
+        object : CountDownTimer(millisInFuture, countDownInterval) {
             override fun onTick(millisUntilFinished: Long) {
-                val min = millisUntilFinished / 60000
-                val sec = (millisUntilFinished % 60000) / 1000
-                timerTextView.text = "⏱ %02d:%02d".format(min, sec)
+                onTick(millisUntilFinished)
             }
 
             override fun onFinish() {
-                Toast.makeText(this@QAPage, "Time up!", Toast.LENGTH_SHORT).show()
-                showResultPopup(calculateScore(), questions.size)
+                submittestAlert()
             }
         }.start()
     }
 
-    private fun loadQuestion() {
-        val q = questions[currentIndex]
-        testNo.text = "Test No: 1 | Q${currentIndex + 1}/${questions.size}"
-        questionText.text = q.text
-
-        questionImage.isVisible = q.type == 2
-        q.imageResId?.let { questionImage.setImageResource(it) }
-
-        matchingLayout.isVisible = q.type == 3
-        if (q.type == 3) {
-            findViewById<TextView>(R.id.matchItemA1).text = q.matchA?.get(0)
-            findViewById<TextView>(R.id.matchItemA2).text = q.matchA?.get(1)
-            findViewById<TextView>(R.id.matchItemA3).text = q.matchA?.get(2)
-            findViewById<TextView>(R.id.matchItemB1).text = q.matchB?.get(0)
-            findViewById<TextView>(R.id.matchItemB2).text = q.matchB?.get(1)
-            findViewById<TextView>(R.id.matchItemB3).text = q.matchB?.get(2)
-        }
-
-        val options = q.options
-        option1.text = options[0]
-        option2.text = options[1]
-        option3.text = options[2]
-        option4.text = options[3]
-
-        optionsGroup.clearCheck()
-        when (selectedAnswers[currentIndex]) {
-            0 -> option1.isChecked = true
-            1 -> option2.isChecked = true
-            2 -> option3.isChecked = true
-            3 -> option4.isChecked = true
-        }
-
-        correctAnswerText.isVisible = false
-        descriptionText.isVisible = false
-
-        if (solutionMode) {
-            option1.isEnabled = false
-            option2.isEnabled = false
-            option3.isEnabled = false
-            option4.isEnabled = false
-            submitButton.isEnabled = false
-            changeLangButton.isEnabled = false
-            showAnswer()
-        }
-
-        attempted = selectedAnswers.count { it != -1 }
-        attemptedCount.text = "Attempted: $attempted/${questions.size}"
+    fun updateTimerText(timeRemaining: Long) {
+        val minutes = timeRemaining / 60000
+        val seconds = (timeRemaining % 60000) / 1000
+        timerTv.text = String.format("Time %02d:%02d", minutes, seconds)
     }
 
-    private fun calculateScore(): Int {
-        var score = 0
-        for (i in questions.indices) {
-            if (selectedAnswers[i] == questions[i].correctIndex) {
-                score++
+    fun onFinish() {
+        timerTv.text = "00:00"
+        Toast.makeText(this, "Time Out", Toast.LENGTH_LONG).show()
+        onBackPressedDispatcher.onBackPressed()
+    }
+
+    fun hideShowButtons() {
+        btnPrevious.visibility = if (globalPosition == 0) View.INVISIBLE else View.VISIBLE
+        btnNext.visibility = if (globalPosition == arrayList.size - 1) View.INVISIBLE else View.VISIBLE
+    }
+
+    // Fetch questions
+    fun getQuestionsByCourseType(courseType: String): ArrayList<Que> {
+        val jsonStr = assets.open("questionsheet.json").bufferedReader().use { it.readText() }
+        val questionList = ArrayList<Que>()
+        val jsonArray = JSONArray(jsonStr)
+        for (i in 0 until jsonArray.length()) {
+            val obj = jsonArray.getJSONObject(i)
+            if (obj.optString("coursetype") == courseType) {
+                val que = Que(
+                    que = obj.optString("que"),
+                    opt1 = obj.optString("opt1"),
+                    opt2 = obj.optString("opt2"),
+                    opt3 = obj.optString("opt3"),
+                    opt4 = obj.optString("opt4"),
+                    CorrectAnswer = obj.optString("CorrectAnswer"),
+                    CorrectAnswerDetails = obj.optString("CorrectAnswerDetails"),
+                    queImage = obj.optString("queImage"),
+                    title1 = obj.optString("title1"),
+                    title2 = obj.optString("title2"),
+                    name1 = obj.optString("name1"),
+                    name2 = obj.optString("name2"),
+                    name3 = obj.optString("name3"),
+                    name4 = obj.optString("name4"),
+                    value1 = obj.optString("value1"),
+                    value2 = obj.optString("value2"),
+                    value3 = obj.optString("value3"),
+                    value4 = obj.optString("value4"),
+                    examName = obj.optString("coursetype"),
+                    queType = obj.optString("queType"),
+                    isSelected = "0",
+                    que1 = "",
+                    marks = "1",
+                    duration = "",
+                    negativeMarks = "0",
+                    startDate = "",
+                    endDate = "",
+                    testType = ""
+                )
+                questionList.add(que)
             }
         }
-        return score
-    }
-
-    private fun saveAnswer() {
-        if (option1.isChecked || option2.isChecked || option3.isChecked || option4.isChecked) {
-            atdArray[currentIndex] = 1
-        }
-        val selectedId = optionsGroup.checkedRadioButtonId
-        val answer = when (selectedId) {
-            R.id.option1 -> 0
-            R.id.option2 -> 1
-            R.id.option3 -> 2
-            R.id.option4 -> 3
-            else -> -1
-        }
-        selectedAnswers[currentIndex] = answer
-    }
-
-    private fun showAnswer() {
-        val q = questions[currentIndex]
-        correctAnswerText.text = "✅ Correct Answer: ${q.options[q.correctIndex]}"
-        descriptionText.text = "📘 Explanation: ${q.explanation}"
-        correctAnswerText.visibility = View.VISIBLE
-        descriptionText.visibility = View.VISIBLE
-    }
-
-    private fun showClosePopup() {
-        val dialogView = layoutInflater.inflate(R.layout.close_popup, null)
-        val popup = AlertDialog.Builder(this)
-            .setView(dialogView)
-            .setCancelable(false)
-            .create()
-
-        dialogView.findViewById<Button>(R.id.yesButton).setOnClickListener {
-            popup.dismiss()
-            startActivity(Intent(this, homepage::class.java))
-            finish()
-        }
-
-        dialogView.findViewById<Button>(R.id.noButton).setOnClickListener {
-            popup.dismiss()
-        }
-
-        popup.show()
-    }
-
-    private fun showResultPopup(score: Int, total: Int) {
-        val dialogView = layoutInflater.inflate(R.layout.result_popup, null)
-        val tvScore = dialogView.findViewById<TextView>(R.id.score)
-        val btnSeeSolutions = dialogView.findViewById<Button>(R.id.solution)
-        val btnGoHome = dialogView.findViewById<Button>(R.id.go_home)
-
-        tvScore.text = "🎯 You scored $score out of $total"
-
-        val scaleAnimation = AnimationUtils.loadAnimation(this, R.anim.popup_enter)
-        dialogView.startAnimation(scaleAnimation)
-
-        val popup = AlertDialog.Builder(this)
-            .setView(dialogView)
-            .setCancelable(false)
-            .create()
-
-        btnSeeSolutions.setOnClickListener {
-            popup.dismiss()
-            val intent = Intent(this, QAPage::class.java)
-            intent.putExtra("solutionMode", true)
-            startActivity(intent)
-            finish()
-        }
-
-        btnGoHome.setOnClickListener {
-            popup.dismiss()
-            startActivity(Intent(this, homepage::class.java))
-            finish()
-        }
-
-        popup.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        popup.show()
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == 1 && resultCode == RESULT_OK) {
-            val selectedIndex = data?.getIntExtra("selected_question_index", -1) ?: -1
-            if (selectedIndex in questions.indices) {
-                currentIndex = selectedIndex
-                loadQuestion()
-            }
-        }
+        return questionList
     }
 }

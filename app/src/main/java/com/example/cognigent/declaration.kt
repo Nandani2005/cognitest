@@ -9,6 +9,7 @@ import android.widget.CheckBox
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+
 import com.example.exam.QuestionPage
 import com.example.recycleview.Que
 import org.json.JSONArray
@@ -32,7 +33,7 @@ class declaration : AppCompatActivity() {
         startbtn.setOnClickListener {
 
             if (chkbox.isChecked == true) {
-                val trf= Intent(this, QuestionPage::class.java)
+                val trf= Intent(this, QAPage::class.java)
                 trf.putExtra("testNO", testNo)
                 trf.putExtra("subjectName", subjectName)
                 startActivity(trf)
